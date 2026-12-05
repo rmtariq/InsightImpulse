@@ -403,6 +403,45 @@ def page_search(store: Store, config: Config, dataset: dict | None) -> None:
                     st.write(answer)
 
 
+def assessment_status_text(
+    expert: str,
+    *,
+    submitted: bool,
+    relevant_count: int,
+    answerable: str,
+    other_submitted: bool,
+) -> str | None:
+    """Visible confirmation after Hantar. None means this expert has not submitted."""
+    if not submitted:
+        return None
+    title = {"pakar1": "Pakar 1", "pakar2": "Pakar 2", "dipersetujui": "Persetujuan"}.get(expert, expert)
+    text = (
+        f"{title}: penilaian sudah dihantar. "
+        f"{relevant_count} rekod ditanda Relevan. "
+        f"Boleh dijawab: {answerable or 'belum'}."
+    )
+    if expert in {"pakar1", "pakar2"} and not other_submitted:
+        other = "Pakar 2" if expert == "pakar1" else "Pakar 1"
+        text += f" Langkah seterusnya: pilih {other} di sebelah kiri dan hantar penilaian kedua."
+    return text
+
+
+def _show_my_status(store: Store, question: dict, expert: str) -> None:
+    current = store.get_assessment(question["id"], expert) or {}
+    judgements = store.judgements_map(question["id"], expert)
+    other = {"pakar1": "pakar2", "pakar2": "pakar1"}.get(expert)
+    other_row = store.get_assessment(question["id"], other) if other else None
+    text = assessment_status_text(
+        expert,
+        submitted=bool(current.get("submitted")),
+        relevant_count=sum(1 for label in judgements.values() if label == "relevan"),
+        answerable=current.get("answerable") or "belum",
+        other_submitted=bool(other_row and other_row.get("submitted")),
+    )
+    if text:
+        st.success(text)
+
+
 def page_experts(store: Store, dataset: dict | None, expert: str) -> None:
     st.header("Semakan pakar")
     if not dataset:
@@ -437,6 +476,7 @@ def page_experts(store: Store, dataset: dict | None, expert: str) -> None:
     question = flat[index]
     st.write(question["text"])
     st.caption(f"Asal: {question['origin']}. Status: {question['status']}.")
+    _show_my_status(store, question, expert)
     if question["origin"] == "ai_draf":
         st.warning("Ini draf cadangan AI. Ia tidak digunakan sehingga anda meluluskannya.")
     if question["status"] != "diluluskan":
@@ -451,12 +491,18 @@ def page_experts(store: Store, dataset: dict | None, expert: str) -> None:
             _show_assessment(store, question["id"], key, name)
         _agreement_editor(store, question, records, kind == "demonstrasi")
     else:
+        mine = store.get_assessment(question["id"], expert)
         other = "pakar2" if expert == "pakar1" else "pakar1"
         other_row = store.get_assessment(question["id"], other)
-        if other_row and other_row["submitted"]:
+        if mine and mine.get("submitted"):
+            st.caption("Penilaian anda kekal disimpan. Kandungan pakar yang satu lagi masih disembunyikan.")
+        elif other_row and other_row["submitted"]:
             st.info("Pakar yang satu lagi telah menghantar. Kandungannya disembunyikan sehingga anda juga menghantar.")
         else:
-            st.info("Pakar yang satu lagi belum menghantar. Rekod yang tidak ditanda kekal Belum dinilai.")
+            st.info(
+                "Penilaian anda belum dihantar selagi kotak hijau 'penilaian sudah dihantar' tidak muncul. "
+                "Pakar yang satu lagi juga belum menghantar. Rekod yang tidak ditanda kekal Belum dinilai."
+            )
 
 
 def page_compare(store: Store, config: Config, dataset: dict | None) -> None:
@@ -917,7 +963,14 @@ def _assessment_editor(store: Store, question: dict, expert: str, records: list[
     st.caption(
         "Tanpa tanda ini, Recall@5 tidak dikira. Rekod yang tidak disentuh tidak ditukar kepada tidak relevan pada skrin."
     )
-    if st.button("Hantar penilaian saya", key=f"hantar-{question['id']}-{expert}"):
+    submitted_already = bool(current.get("submitted"))
+    _show_my_status(store, question, expert)
+    button_label = "Hantar semula penilaian saya" if submitted_already else "Hantar penilaian saya"
+    st.caption(
+        "Selepas menghantar, butang bertukar kepada 'Hantar semula penilaian saya' dan kotak hijau muncul. "
+        "Jika tiada, tutup senarai dalam jadual, kemudian tekan sekali lagi."
+    )
+    if st.button(button_label, key=f"hantar-{question['id']}-{expert}"):
         updated = dict(judgements)
         ui_to_label = {"Relevan": "relevan", "Tidak relevan": "tidak_relevan"}
         for row in edited.to_dict("records"):
