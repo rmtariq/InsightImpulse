@@ -372,6 +372,41 @@ def test_zip_slip_and_historical_outputs_are_not_treated_as_notes(tmp_path: Path
     assert profile["historical"] is True
 
 
+def test_submitted_assessment_stays_visible():
+    from jetia.ui import assessment_status_text
+
+    assert (
+        assessment_status_text(
+            "pakar1",
+            submitted=False,
+            relevant_count=0,
+            answerable="belum",
+            other_submitted=False,
+        )
+        is None
+    )
+    saved = assessment_status_text(
+        "pakar1",
+        submitted=True,
+        relevant_count=3,
+        answerable="ya",
+        other_submitted=False,
+    )
+    assert saved is not None
+    assert "Pakar 1: penilaian sudah dihantar." in saved
+    assert "3 rekod ditanda Relevan." in saved
+    assert "Pakar 2" in saved
+    both = assessment_status_text(
+        "pakar2",
+        submitted=True,
+        relevant_count=0,
+        answerable="tidak",
+        other_submitted=True,
+    )
+    assert both is not None
+    assert "Langkah seterusnya" not in both
+
+
 def test_piped_medical_row_keeps_negation_and_drops_identity():
     raw = "Budi | 02/03/2024 | dewasa | tidak demam, batuk, Jl. Mawar No 8 |"
     clinical, removed = extract_clinical(raw)
