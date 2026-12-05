@@ -596,7 +596,7 @@ def _show_runs(store: Store, experiments: list[dict]) -> None:
     summary = summarize_experiment(rows)
     st.write(f"Dataset {experiment['dataset_version']}. Kamus {experiment['dictionary_version'] or 'tidak digunakan'}.")
     st.write(f"Model: {experiment['embed_model'] or 'tidak digunakan'} / {experiment['embed_revision'] or '-'}")
-        st.markdown(render_markdown(store, experiment))
+    st.markdown(render_markdown(store, experiment))
     frame = summary_frame(summary)
     if not frame.empty:
         st.dataframe(frame, use_container_width=True)
