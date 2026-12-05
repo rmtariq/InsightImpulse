@@ -435,3 +435,11 @@ data/smart_crawlers/*/cache_*
 .pytest_cache/
 test-results/
 coverage-reports/
+
+# =============================================================================
+# JETIA Clinical Note Explorer — local clinical data, never commit
+# =============================================================================
+jetia_clinical_note_explorer/var/
+jetia_clinical_note_explorer/inbox/**
+!jetia_clinical_note_explorer/inbox/.gitkeep
+jetia_clinical_note_explorer/config.toml
