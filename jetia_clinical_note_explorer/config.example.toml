@@ -1,0 +1,20 @@
+# Salin fail ini kepada config.toml jika anda mahu mengubah tetapan tempatan.
+# Jangan letakkan rahsia dalam fail ini. Ollama tempatan tidak memerlukan kunci API.
+
+[app]
+data_dir = "var"
+
+[search]
+top_k = 5
+embedding_model = "paraphrase-multilingual-MiniLM-L12-v2"
+
+[ollama]
+base_url = "http://127.0.0.1:11434"
+model = "qwen2.5:7b"
+temperature = 0.0
+num_predict = 400
+timeout_seconds = 120
+
+[safety]
+# Prototip ini menolak pelayan LLM yang bukan localhost.
+allow_remote_llm = false
